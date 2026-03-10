@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HASAN EGE MEGA ARCADE</title>
+    <style>
+        * { user-select: none; -webkit-user-select: none; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: #000; color: #fff; font-family: 'Arial Black', sans-serif; overflow: hidden; height: 100vh; display: flex; flex-direction: column; align-items: center; }
+        #menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px; width: 90%; max-width: 400px; }
+        .btn { background: #1a1a1a; border: 2px solid #00f2ff; color: #fff; padding: 15px; border-radius: 12px; cursor: pointer; text-align: center; font-size: 13px; font-weight: bold; }
+        .btn:active { background: #00f2ff; color: #000; transform: scale(0.95); }
+        .screen { display: none; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
+        canvas { background: #111; border: 3px solid #00f2ff; border-radius: 10px; max-width: 90vw; }
+        #target { width: 120px; height: 120px; background: red; border-radius: 50%; display: none; line-height: 120px; font-weight: bold; box-shadow: 0 0 20px red; text-align: center; cursor: crosshair; }
+        .controls { display: none; grid-template-columns: repeat(3, 50px); gap: 5px; margin-top: 10px; }
+        .back { background: #ff007f; color: white; padding: 12px; border: none; border-radius: 10px; margin-top: 15px; width: 70%; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body oncontextmenu="return false;" onmousedown="if(event.detail > 1) event.preventDefault();">
+    <div id="menu">
+        <h1 style="grid-column: span 2; color: #00f2ff; text-align: center; font-size: 20px;">HASAN EGE PRO</h1>
+        <div class="btn" onclick="go('labirent')">1. LABİRENT</div>
+        <div class="btn" onclick="go('kacis')">2. KAÇIŞ</div>
+        <div class="btn" onclick="go('araba')">3. ARABA</div>
+        <div class="btn" onclick="go('robux')">4. ROBUX</div>
+        <div class="btn" onclick="go('ates')">5. VUR!</div>
+        <div class="btn" onclick="location.reload()" style="background: #333;">YENİLE</div>
+    </div>
+    <div id="game" class="screen">
+        <h2 id="score" style="color: #ffea00; margin: 5px;">SKOR: 0</h2>
+        <canvas id="c" width="300" height="300"></canvas>
+        <div id="target" onpointerdown="hit()">VUR!</div>
+        <div id="ctrls" class="controls">
+            <div></div><button class="btn" onpointerdown="move('w')">↑</button><div></div>
+            <button class="btn" onpointerdown="move('a')">←</button><button class="btn" onpointerdown="move('s')">↓</button><button class="btn" onpointerdown="move('d')">→</button>
+        </div>
+        <button class="back" onclick="location.reload()">ANA MENÜ</button>
+    </div>
+<script>
+    const c = document.getElementById("c"), x = c.getContext("2d");
+    const target = document.getElementById("target"), ctrls = document.getElementById("ctrls");
+    let cur = "", score = 0, p = {x:1, y:1}, obs = [], keys = {}, loop;
+    const m = [[1,1,1,1,1,1,1,1,1,1],[1,0,0,0,1,0,0,0,0,1],[1,1,1,0,1,0,1,1,0,1],[1,0,0,0,0,0,0,1,0,1],[1,1,1,1,1,1,0,1,0,1],[1,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1]];
+    window.onkeydown = (e) => { const k = e.key.toLowerCase(); keys[k] = true; if(cur==='labirent') move(k); };
+    window.onkeyup = (e) => keys[e.key.toLowerCase()] = false;
+    function move(d) { let nx = p.x, ny = p.y; if(d==='w') ny--; if(d==='s') ny++; if(d==='a') nx--; if(d==='d') nx++; if(m[ny] && m[ny][nx] === 0) { p.x = nx; p.y = ny; } }
+    function go(g) { document.getElementById("menu").style.display = "none"; document.getElementById("game").style.display = "flex"; cur = g; score = 0; obs = []; c.style.display = (g === 'ates') ? "none" : "block"; target.style.display = (g === 'ates') ? "block" : "none"; ctrls.style.display = (g === 'labirent') ? "grid" : "none"; p = (g==='labirent') ? {x:1, y:1} : (g==='araba' ? {x:135, y:230} : {x:140, y:260}); update(); }
+    function hit() { score++; target.style.transform = `translate(${Math.random()*60-30}px, ${Math.random()*60-30}px)`; }
+    function update() { if(!cur) return; x.clearRect(0,0,300,300); document.getElementById("score").innerText = "SKOR: " + score;
+        if(cur === 'labirent') { for(let y=0;y<7;y++) for(let i=0;i<10;i++) if(m[y][i]) { x.fillStyle="#333"; x.fillRect(i*30,y*30,28,28); } x.fillStyle="cyan"; x.fillRect(p.x*30+5,p.y*30+5,20,20); x.fillText("🧀", 8*30+5, 5*30+22); if(p.x===8 && p.y===5) document.getElementById("score").innerText = "KAZANDIN!"; }
+        if(cur === 'kacis') { if(keys.a && p.x>0) p.x-=7; if(keys.d && p.x<280) p.x+=7; x.fillStyle="cyan"; x.fillRect(p.x,260,20,20); if(Math.random()<0.06) obs.push({x:Math.random()*280, y:-20}); obs.forEach((o,i)=>{ o.y+=5; x.fillStyle="red"; x.fillRect(o.x,o.y,20,20); if(o.y>300){obs.splice(i,1); score++;} if(p.x<o.x+20 && p.x+20>o.x && 260<o.y+20 && 280>o.y) location.reload(); }); }
+        if(cur === 'araba') { x.fillStyle="#222"; x.fillRect(50,0,200,300); if(keys.a && p.x>55) p.x-=7; if(keys.d && p.x<215) p.x+=7; x.fillStyle="cyan"; x.fillRect(p.x,230,30,50); if(Math.random()<0.04) obs.push({x:60+Math.random()*150, y:-60}); obs.forEach((o,i)=>{ o.y+=7; x.fillStyle="white"; x.fillRect(o.x,o.y,30,50); if(o.y>300){obs.splice(i,1); score+=10;} if(p.x<o.x+30 && p.x+30>o.x && 230<o.y+50 && 280>o.y) location.reload(); }); }
+        if(cur === 'robux') { if(keys.a && p.x>0) p.x-=8; if(keys.d && p.x<270) p.x+=8; x.fillStyle="gold"; x.fillRect(p.x,275,30,10); if(Math.random()<0.08) obs.push({x:Math.random()*280, y:0}); obs.forEach((o,i)=>{ o.y+=5; x.font="20px Arial"; x.fillText("💰",o.x,o.y); if(p.x<o.x+20 && p.x+30>o.x && 275<o.y && 285>o.y-15){obs.splice(i,1); score+=100;} if(o.y>300) obs.splice(i,1); }); }
+        loop = requestAnimationFrame(update);
+    }
+</script>
+</body>
+</html>
